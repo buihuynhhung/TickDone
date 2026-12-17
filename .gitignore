@@ -1,0 +1,16 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# Database files and backups (local data)
+data/*.db
+data/*.db-*
+data/*.bak*
+
+# Logs
+*.log
+
+# Local agent/tool working directory
+.zwork/
