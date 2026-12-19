@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { TaskCard } from "../components/TaskCard";
 import { TaskDetail } from "../components/TaskDetail";
+import { detailActions } from "../taskActions";
 import type { Route } from "../route";
 import { useStore } from "../store";
 import type { SavedFilter, Task, TaskPage } from "../types";
@@ -124,54 +125,13 @@ export function SearchView({ route }: { route: Extract<Route, { kind: "search" |
           lists={lists}
           tags={tags}
           onClose={() => setOpen(null)}
-          onPatch={async (body) => {
-            await api(`/api/tasks/${open.task.id}`, { method: "PATCH", body: JSON.stringify(body) });
-            await refresh(open.task.id);
-            await reload();
-          }}
-          onToggle={async () => {
-            await api(`/api/tasks/${open.task.id}/complete`, {
-              method: "POST",
-              body: JSON.stringify({ completed: !open.task.completedAt }),
-            });
-            await refresh(open.task.id);
-            await reload();
-          }}
-          onDelete={async () => {
-            await api(`/api/tasks/${open.task.id}`, { method: "DELETE" });
-            setOpen(null);
-            await refresh();
-            await reload();
-          }}
-          onAddSubtask={async (titleText) => {
-            await api("/api/tasks", { method: "POST", body: JSON.stringify({ title: titleText, parentId: open.task.id }) });
-            await refresh(open.task.id);
-            await reload();
-          }}
-          onToggleSubtask={async (sub) => {
-            await api(`/api/tasks/${sub.id}/complete`, { method: "POST", body: JSON.stringify({ completed: !sub.completedAt }) });
-            await refresh(open.task.id);
-            await reload();
-          }}
-          onDeleteSubtask={async (sub) => {
-            await api(`/api/tasks/${sub.id}`, { method: "DELETE" });
-            await refresh(open.task.id);
-            await reload();
-          }}
-          onReorderSubtasks={async (ids) => {
-            await api("/api/tasks/reorder", { method: "POST", body: JSON.stringify({ ids }) });
-            await refresh(open.task.id);
-          }}
-          onAddReminder={async (spec) => {
-            await api(`/api/tasks/${open.task.id}/reminders`, { method: "POST", body: JSON.stringify(spec) });
-            await refresh(open.task.id);
-            await reload();
-          }}
-          onDeleteReminder={async (reminderId) => {
-            await api(`/api/tasks/${open.task.id}/reminders/${reminderId}`, { method: "DELETE" });
-            await refresh(open.task.id);
-            await reload();
-          }}
+          {...detailActions(open.task, {
+            after: async (focusId) => {
+              await refresh(focusId);
+              await reload();
+            },
+            onDeleted: () => setOpen(null),
+          })}
         />
       )}
     </div>

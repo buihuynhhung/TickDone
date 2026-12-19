@@ -1,4 +1,6 @@
-const API = import.meta.env.DEV ? "http://127.0.0.1:8797" : "";
+// Same origin in both modes: the built bundle is served by the API, and in dev
+// Vite proxies /api to it (see vite.config.ts), so the API port lives in one place.
+const API = "";
 
 /** Absolute URL for endpoints that stream files instead of JSON (backup export). */
 export function apiUrl(path: string): string {

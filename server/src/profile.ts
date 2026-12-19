@@ -136,11 +136,22 @@ profileRoutes.get("/export", (c) => {
     "calendars",
     "settings",
   ];
+  // A subscribed calendar's address is a bearer secret (Google "secret address")
+  // and its cached body holds the private events. Leave both out unless asked.
+  const withSecrets = c.req.query("secrets") === "1";
   const data: Record<string, unknown> = {};
   for (const table of tables) {
-    data[table] = db().prepare(`SELECT * FROM ${table}`).all();
+    const rows = db().prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[];
+    data[table] =
+      table === "calendars" && !withSecrets ? rows.map((row) => ({ ...row, url: "", body: null })) : rows;
   }
   const stamp = formatDay(new Date());
   c.header("Content-Disposition", `attachment; filename="tickdone-backup-${stamp}.json"`);
-  return c.json({ app: "TickDone", version: 1, exportedAt: new Date().toISOString(), data });
+  return c.json({
+    app: "TickDone",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    calendarSecrets: withSecrets,
+    data,
+  });
 });

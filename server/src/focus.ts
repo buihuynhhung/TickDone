@@ -176,10 +176,13 @@ focusRoutes.post("/", async (c) => {
 
 focusRoutes.post("/:sessionId/stop", async (c) => {
   const sessionId = c.req.param("sessionId");
-  const row = db().prepare("SELECT id, ended_at FROM focus_sessions WHERE id = ?").get(sessionId) as
-    | { id: string; ended_at: string | null }
+  const row = db().prepare("SELECT id, ended_at, duration_sec FROM focus_sessions WHERE id = ?").get(sessionId) as
+    | { id: string; ended_at: string | null; duration_sec: number }
     | undefined;
   if (!row) return c.json({ error: "Session not found" }, 404);
+  // A second stop (double click, retry) must not move ended_at or overwrite the
+  // banked duration. Use PATCH durationSec to correct a closed session.
+  if (row.ended_at) return c.json({ ok: true, durationSec: row.duration_sec });
   const body = await c.req.json().catch(() => ({}));
   const duration = clampInt(body?.durationSec, 0, 0, MAX_SEC);
   db().prepare("UPDATE focus_sessions SET ended_at = ?, duration_sec = ? WHERE id = ?").run(nowStamp(), duration, sessionId);

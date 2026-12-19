@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { TaskCard } from "../components/TaskCard";
 import { TaskDetail } from "../components/TaskDetail";
+import { detailActions } from "../taskActions";
 import { QuickAdd } from "../components/QuickAdd";
 import { useGroupDrag } from "../components/reorder";
 import { dayStamp } from "../format";
@@ -365,26 +366,18 @@ export function TaskBoard({ route }: { route: Extract<Route, { kind: "tasks" }> 
           lists={lists}
           tags={tags}
           onClose={() => setOpen(null)}
+          {...detailActions(open.task, {
+            after: async () => {
+              await load();
+              await reload();
+            },
+          })}
           onPatch={(body) => patch(open.task, body)}
           onToggle={() => toggle(open.task)}
           onDelete={() => remove(open.task)}
           onAddSubtask={(titleText) => addSubtask(open.task, titleText)}
           onToggleSubtask={(sub) => toggle(sub)}
           onDeleteSubtask={(sub) => remove(sub)}
-          onReorderSubtasks={async (ids) => {
-            await api("/api/tasks/reorder", { method: "POST", body: JSON.stringify({ ids }) });
-            await load();
-          }}
-          onAddReminder={async (spec) => {
-            await api(`/api/tasks/${open.task.id}/reminders`, { method: "POST", body: JSON.stringify(spec) });
-            await load();
-            await reload();
-          }}
-          onDeleteReminder={async (reminderId) => {
-            await api(`/api/tasks/${open.task.id}/reminders/${reminderId}`, { method: "DELETE" });
-            await load();
-            await reload();
-          }}
         />
       )}
     </div>

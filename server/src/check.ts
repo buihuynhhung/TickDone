@@ -1,3 +1,6 @@
+// Must stay the first import: the fixtures are written for one time zone, so
+// the checks pin it instead of depending on the machine's setting.
+import "./testZone.js";
 import { selfTest } from "./dates.js";
 import { countdownSelfTest } from "./countdownSelfTest.js";
 import { habitSelfTest } from "./habitSelfTest.js";

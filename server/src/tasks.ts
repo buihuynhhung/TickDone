@@ -750,7 +750,13 @@ taskRoutes.post("/:taskId/restore", (c) => {
   const stamp = nowStamp();
   tx(() => {
     db().prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE id = ?").run(stamp, taskId);
-    db().prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE parent_id = ?").run(stamp, taskId);
+    // Only bring back the subtasks trashed together with the parent (same stamp);
+    // one deleted on its own earlier stays in the trash.
+    if (current.deletedAt) {
+      db()
+        .prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE parent_id = ? AND deleted_at = ?")
+        .run(stamp, taskId, current.deletedAt);
+    }
   });
   return c.json(one(taskId));
 });
@@ -764,7 +770,11 @@ taskRoutes.delete("/:taskId", (c) => {
     return c.json({ ok: true });
   }
   const stamp = nowStamp();
-  db().prepare("UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ? OR parent_id = ?").run(stamp, stamp, taskId, taskId);
+  // Keep the stamp of a subtask that was already in the trash, so restoring the
+  // parent can tell it apart from the subtasks trashed together with it.
+  db()
+    .prepare("UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ? OR (parent_id = ? AND deleted_at IS NULL)")
+    .run(stamp, stamp, taskId, taskId);
   return c.json(one(taskId));
 });
 

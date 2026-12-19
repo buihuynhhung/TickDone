@@ -137,9 +137,28 @@ async function loadFeed(url: string): Promise<{ body: string; name: string | nul
     throw new Error(`Could not reach the calendar: ${messageOf(error)}`);
   }
   if (!response.ok) throw new Error(`The calendar answered HTTP ${response.status}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (buffer.byteLength > MAX_BYTES) throw new Error("The calendar file is larger than 8 MB");
-  const body = buffer.toString("utf8");
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (declared > MAX_BYTES) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error("The calendar file is larger than 8 MB");
+  }
+  // Read chunk by chunk and stop at the limit instead of buffering a huge reply.
+  const chunks: Buffer[] = [];
+  let size = 0;
+  if (response.body) {
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("The calendar file is larger than 8 MB");
+      }
+      chunks.push(Buffer.from(value));
+    }
+  }
+  const body = Buffer.concat(chunks).toString("utf8");
   if (!/BEGIN:VCALENDAR/i.test(body)) throw new Error("That address did not return an iCalendar feed");
   return { body, name: calendarName(body) };
 }
@@ -157,15 +176,26 @@ async function fetchInto(row: RawCalendar): Promise<void> {
   }
 }
 
-/** The calendar view must not wait on a dead feed: keep the cached copy. */
+const refreshing = new Map<string, Promise<void>>();
+
+/**
+ * The calendar view must not wait on a dead feed. With a cached copy the stale
+ * feed refreshes in the background and this returns at once; only a calendar
+ * with nothing cached yet is awaited. One refresh per calendar at a time.
+ */
 async function refreshIfStale(row: RawCalendar): Promise<void> {
   const fetched = row.fetchedAt ? Date.parse(row.fetchedAt) : 0;
   if (row.body && Number.isFinite(fetched) && Date.now() - fetched < REFRESH_MS) return;
-  try {
-    await fetchInto(row);
-  } catch {
-    // fetch_error is stored on the row; the cached events still render.
+  let pending = refreshing.get(row.id);
+  if (!pending) {
+    pending = fetchInto(row)
+      .catch(() => {
+        // fetch_error is stored on the row; the cached events still render.
+      })
+      .finally(() => refreshing.delete(row.id));
+    refreshing.set(row.id, pending);
   }
+  if (!row.body) await pending;
 }
 
 async function readBody(c: Context): Promise<Record<string, unknown>> {

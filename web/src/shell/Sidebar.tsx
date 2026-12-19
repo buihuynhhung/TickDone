@@ -9,6 +9,17 @@ import type { ListType } from "../types";
 const COLORS = ["#4772FA", "#F5A623", "#FF5A5A", "#3DBA8B", "#C07CFF", "#E6C15A"];
 const ICONS = ["📁", "🏠", "💼", "🎯", "🌱", "⭐"];
 
+/** Wraps a sidebar action so a failed request is shown instead of silently dropped. */
+function guard<A extends unknown[]>(fn: (...args: A) => Promise<void>): (...args: A) => Promise<void> {
+  return async (...args: A) => {
+    try {
+      await fn(...args);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    }
+  };
+}
+
 export function Sidebar({ route }: { route: Route }) {
   const { lists, tags, filters, counts, reload } = useStore();
   const [listOpen, setListOpen] = useState(false);
@@ -58,12 +69,12 @@ export function Sidebar({ route }: { route: Route }) {
               type="button"
               className="icon-btn"
               aria-label={`Delete filter ${filter.name}`}
-              onClick={async () => {
+              onClick={guard(async () => {
                 if (!window.confirm(`Delete filter "${filter.name}"? This cannot be undone.`)) return;
                 await api(`/api/filters/${filter.id}`, { method: "DELETE" });
                 if (route.kind === "filter" && route.id === filter.id) go("#/search");
                 await reload();
-              }}
+              })}
             >
               ×
             </button>
@@ -85,11 +96,11 @@ export function Sidebar({ route }: { route: Route }) {
               type="button"
               className="icon-btn"
               aria-label={`Delete tag ${tag.name}`}
-              onClick={async () => {
+              onClick={guard(async () => {
                 if (!window.confirm(`Delete tag "${tag.name}"? It is removed from every task. This cannot be undone.`)) return;
                 await api(`/api/tags/${tag.id}`, { method: "DELETE" });
                 await reload();
-              }}
+              })}
             >
               ×
             </button>
@@ -104,12 +115,12 @@ export function Sidebar({ route }: { route: Route }) {
         <ListForm
           title="New list"
           onClose={() => setListOpen(false)}
-          onSubmit={async (body) => {
+          onSubmit={guard(async (body) => {
             const created = await api<{ id: string }>("/api/lists", { method: "POST", body: JSON.stringify(body) });
             await reload();
             setListOpen(false);
             go(`#/tasks/${created.id}/list`);
-          }}
+          })}
         />
       )}
       {editing && (
@@ -117,7 +128,7 @@ export function Sidebar({ route }: { route: Route }) {
           title="Edit list"
           initial={lists.find((list) => list.id === editing)}
           onClose={() => setEditing(null)}
-          onDelete={async () => {
+          onDelete={guard(async () => {
             const target = lists.find((list) => list.id === editing);
             const name = target?.name ?? "this list";
             const message =
@@ -129,22 +140,22 @@ export function Sidebar({ route }: { route: Route }) {
             if (route.kind === "tasks" && route.id === editing) go("#/tasks/inbox/list");
             await reload();
             setEditing(null);
-          }}
-          onSubmit={async (body) => {
+          })}
+          onSubmit={guard(async (body) => {
             await api(`/api/lists/${editing}`, { method: "PATCH", body: JSON.stringify(body) });
             await reload();
             setEditing(null);
-          }}
+          })}
         />
       )}
       {tagOpen && (
         <TagForm
           onClose={() => setTagOpen(false)}
-          onSubmit={async (body) => {
+          onSubmit={guard(async (body) => {
             await api("/api/tags", { method: "POST", body: JSON.stringify(body) });
             await reload();
             setTagOpen(false);
-          }}
+          })}
         />
       )}
     </aside>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Check } from "../components/Check";
 import { TaskDetail } from "../components/TaskDetail";
+import { detailActions } from "../taskActions";
 import { formatWhen } from "../format";
 import { useStore } from "../store";
 import type { Priority, Task, TaskPage } from "../types";
@@ -112,47 +113,13 @@ export function MatrixView() {
           lists={lists}
           tags={tags}
           onClose={() => setOpen(null)}
-          onPatch={async (body) => {
-            await api(`/api/tasks/${open.task.id}`, { method: "PATCH", body: JSON.stringify(body) });
-            await load();
-            await reload();
-          }}
-          onToggle={async () => {
-            await toggle(open.task);
-          }}
-          onDelete={async () => {
-            await api(`/api/tasks/${open.task.id}`, { method: "DELETE" });
-            setOpen(null);
-            await load();
-            await reload();
-          }}
-          onAddSubtask={async (titleText) => {
-            await api("/api/tasks", { method: "POST", body: JSON.stringify({ title: titleText, parentId: open.task.id }) });
-            await load();
-            await reload();
-          }}
-          onToggleSubtask={async (sub) => {
-            await toggle(sub);
-          }}
-          onDeleteSubtask={async (sub) => {
-            await api(`/api/tasks/${sub.id}`, { method: "DELETE" });
-            await load();
-            await reload();
-          }}
-          onReorderSubtasks={async (ids) => {
-            await api("/api/tasks/reorder", { method: "POST", body: JSON.stringify({ ids }) });
-            await load();
-          }}
-          onAddReminder={async (spec) => {
-            await api(`/api/tasks/${open.task.id}/reminders`, { method: "POST", body: JSON.stringify(spec) });
-            await load();
-            await reload();
-          }}
-          onDeleteReminder={async (reminderId) => {
-            await api(`/api/tasks/${open.task.id}/reminders/${reminderId}`, { method: "DELETE" });
-            await load();
-            await reload();
-          }}
+          {...detailActions(open.task, {
+            after: async () => {
+              await load();
+              await reload();
+            },
+            onDeleted: () => setOpen(null),
+          })}
         />
       )}
     </div>

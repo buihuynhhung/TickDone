@@ -86,17 +86,22 @@ async function useHttp(): Promise<boolean> {
 }
 
 async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = (await useHttp())
-    ? await fetch(`${apiBase()}${path}`, {
-        method,
-        headers: body === undefined ? undefined : { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-    : await app.request(path, {
-        method,
-        headers: body === undefined ? undefined : { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+  const init = {
+    method,
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+  let res: Response | null = null;
+  if (await useHttp()) {
+    try {
+      res = await fetch(`${apiBase()}${path}`, init);
+    } catch {
+      // The app was closed after the first probe: fall back to the database file
+      // for this call and every later one instead of failing until a restart.
+      transport = "local";
+    }
+  }
+  if (!res) res = await app.request(path, init);
   const text = await res.text();
   let data: unknown = null;
   if (text) {

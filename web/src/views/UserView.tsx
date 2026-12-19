@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { useRef, useState } from "react";
-import { apiUrl } from "../api";
+import { api, apiUrl } from "../api";
 import { Avatar } from "../components/Avatar";
 import { dayStamp } from "../format";
 import { go } from "../route";
@@ -85,7 +85,14 @@ export function UserView() {
   const exportBackup = async () => {
     setBusy(true);
     try {
-      const res = await fetch(apiUrl("/api/profile/export"));
+      const { calendars } = await api<{ calendars: unknown[] }>("/api/calendars");
+      const secrets =
+        calendars.length > 0 &&
+        window.confirm(
+          "Include the secret iCal addresses of your subscribed calendars?\n\n" +
+            "Anyone holding the backup file could then read those calendars. Cancel leaves them out.",
+        );
+      const res = await fetch(apiUrl(`/api/profile/export${secrets ? "?secrets=1" : ""}`));
       if (!res.ok) throw new Error("Export failed");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

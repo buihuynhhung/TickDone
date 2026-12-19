@@ -4,6 +4,7 @@ import { api } from "../api";
 import { CalendarSubscriptions } from "../components/CalendarSubscriptions";
 import { EventCard } from "../components/EventCard";
 import { TaskDetail } from "../components/TaskDetail";
+import { detailActions } from "../taskActions";
 import { dayStamp, formatWhen, parseStamp } from "../format";
 import { useStore } from "../store";
 import type { CalendarEvent, Group, SubscribedCalendar, Task, TaskPage } from "../types";
@@ -583,26 +584,18 @@ export function CalendarView() {
           lists={lists}
           tags={tags}
           onClose={() => setOpen(null)}
+          {...detailActions(open.task, {
+            after: async () => {
+              await refresh();
+              await reload();
+            },
+          })}
           onPatch={(body) => patch(open.task, body)}
           onToggle={() => toggle(open.task)}
           onDelete={() => remove(open.task)}
           onAddSubtask={(titleText) => addSubtask(open.task, titleText)}
           onToggleSubtask={(sub) => toggle(sub)}
           onDeleteSubtask={(sub) => remove(sub)}
-          onReorderSubtasks={async (ids) => {
-            await api("/api/tasks/reorder", { method: "POST", body: JSON.stringify({ ids }) });
-            await refresh();
-          }}
-          onAddReminder={async (spec) => {
-            await api(`/api/tasks/${open.task.id}/reminders`, { method: "POST", body: JSON.stringify(spec) });
-            await refresh();
-            await reload();
-          }}
-          onDeleteReminder={async (reminderId) => {
-            await api(`/api/tasks/${open.task.id}/reminders/${reminderId}`, { method: "DELETE" });
-            await refresh();
-            await reload();
-          }}
         />
       )}
       {external && <EventCard event={external.event} anchor={external.rect} onClose={() => setExternal(null)} />}

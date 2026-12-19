@@ -20,7 +20,13 @@ npm run dev
 - API: http://127.0.0.1:8797
 
 `npm run dev` starts Vite and the API together. The API port can be changed with
-`PORT`; the web dev server expects `http://127.0.0.1:8797`.
+`PORT`; Vite proxies `/api` to the same port, so the browser only talks to
+`http://127.0.0.1:5173`.
+
+The API only answers requests whose Host is `127.0.0.1`, `localhost` or `::1`
+(add names with `TICKDONE_HOSTS`), whose browser Origin is the API itself or the
+Vite dev server (`TICKDONE_ORIGIN`), and whose writes carry JSON. This keeps other
+web pages open in the same browser from reaching your data.
 
 ## Run (built bundle)
 
@@ -268,6 +274,8 @@ npm run typecheck -w server   # server
 
 `npm run check` writes only to a temporary database (`TICKDONE_DB` is set inside
 the test), so it never touches `data/tickdone.db`.
+The checks pin the time zone to `Asia/Ho_Chi_Minh` (the zone the calendar
+fixtures are written for); override with `TICKDONE_TEST_TZ`.
 
 ## Notes on behaviour
 

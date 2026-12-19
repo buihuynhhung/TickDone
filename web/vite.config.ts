@@ -11,7 +11,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/api": "http://127.0.0.1:8797",
+      // Follows the API's PORT so `PORT=9000 npm run dev` keeps both halves in step.
+      "/api": `http://127.0.0.1:${process.env.PORT ?? 8797}`,
     },
   },
 });
