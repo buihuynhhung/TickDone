@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { db, id } from "./db.js";
+import { db, id, tx } from "./db.js";
 import { addDays, formatDay, nowStamp, parseStamp, startOfDay, startOfWeek } from "./dates.js";
 
 const SECTIONS = ["morning", "afternoon", "evening", "other"] as const;
@@ -215,8 +215,10 @@ habitRoutes.patch("/:habitId", async (c) => {
 
 habitRoutes.delete("/:habitId", (c) => {
   const habitId = c.req.param("habitId");
-  db().prepare("DELETE FROM habit_logs WHERE habit_id = ?").run(habitId);
-  db().prepare("DELETE FROM habits WHERE id = ?").run(habitId);
+  tx(() => {
+    db().prepare("DELETE FROM habit_logs WHERE habit_id = ?").run(habitId);
+    db().prepare("DELETE FROM habits WHERE id = ?").run(habitId);
+  });
   return c.json({ ok: true });
 });
 

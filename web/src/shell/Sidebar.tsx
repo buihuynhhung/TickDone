@@ -59,6 +59,7 @@ export function Sidebar({ route }: { route: Route }) {
               className="icon-btn"
               aria-label={`Delete filter ${filter.name}`}
               onClick={async () => {
+                if (!window.confirm(`Delete filter "${filter.name}"? This cannot be undone.`)) return;
                 await api(`/api/filters/${filter.id}`, { method: "DELETE" });
                 if (route.kind === "filter" && route.id === filter.id) go("#/search");
                 await reload();
@@ -85,6 +86,7 @@ export function Sidebar({ route }: { route: Route }) {
               className="icon-btn"
               aria-label={`Delete tag ${tag.name}`}
               onClick={async () => {
+                if (!window.confirm(`Delete tag "${tag.name}"? It is removed from every task. This cannot be undone.`)) return;
                 await api(`/api/tags/${tag.id}`, { method: "DELETE" });
                 await reload();
               }}
@@ -116,6 +118,13 @@ export function Sidebar({ route }: { route: Route }) {
           initial={lists.find((list) => list.id === editing)}
           onClose={() => setEditing(null)}
           onDelete={async () => {
+            const target = lists.find((list) => list.id === editing);
+            const name = target?.name ?? "this list";
+            const message =
+              target?.type === "note"
+                ? `Delete "${name}" and every note in it? This cannot be undone.`
+                : `Delete "${name}"? Its tasks move to Inbox.`;
+            if (!window.confirm(message)) return;
             await api(`/api/lists/${editing}`, { method: "DELETE" });
             if (route.kind === "tasks" && route.id === editing) go("#/tasks/inbox/list");
             await reload();

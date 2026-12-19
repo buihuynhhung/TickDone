@@ -317,6 +317,34 @@ export function resetDb(): void {
   database = null;
 }
 
+let txDepth = 0;
+
+/**
+ * Runs fn between BEGIN IMMEDIATE and COMMIT so a multi-step write either lands
+ * whole or not at all. Re-entrant: a nested call joins the outer transaction.
+ * fn must be synchronous.
+ */
+export function tx<T>(fn: () => T): T {
+  if (txDepth > 0) return fn();
+  const conn = db();
+  conn.exec("BEGIN IMMEDIATE");
+  txDepth += 1;
+  try {
+    const value = fn();
+    conn.exec("COMMIT");
+    return value;
+  } catch (error) {
+    try {
+      conn.exec("ROLLBACK");
+    } catch {
+      // The original failure is the one worth reporting.
+    }
+    throw error;
+  } finally {
+    txDepth -= 1;
+  }
+}
+
 export function inboxId(): string {
   const row = db().prepare("SELECT id FROM lists WHERE is_inbox = 1").get() as { id: string };
   return row.id;

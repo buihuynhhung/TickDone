@@ -68,6 +68,7 @@ export function CountdownView() {
   }
 
   async function remove(id: string) {
+    if (!window.confirm("Delete this countdown? This cannot be undone.")) return;
     try {
       await api(`/api/countdowns/${id}`, { method: "DELETE" });
       if (detailId === id) setDetailId(null);

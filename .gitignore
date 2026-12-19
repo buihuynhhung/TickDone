@@ -14,3 +14,8 @@ data/*.bak*
 
 # Local agent/tool working directory
 .zwork/
+
+# Local notes and tool config (kept on this machine only)
+REVIEW.md
+.grok/
+bao-cao-tickdone-vs-ticktick.md

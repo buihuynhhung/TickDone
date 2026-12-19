@@ -105,6 +105,7 @@ export function TaskBoard({ route }: { route: Extract<Route, { kind: "tasks" }> 
   }
 
   async function remove(task: Task) {
+    if (task.deletedAt && !window.confirm(`Delete "${task.title}" forever? This cannot be undone.`)) return;
     await api(`/api/tasks/${task.id}`, { method: "DELETE" });
     setOpen((current) => (current && current.task.id === task.id ? null : current));
     await load();
@@ -182,6 +183,8 @@ export function TaskBoard({ route }: { route: Extract<Route, { kind: "tasks" }> 
             type="button"
             className="text-btn"
             onClick={async () => {
+              const count = page?.tasks.length ?? 0;
+              if (!window.confirm(`Delete ${count} task${count === 1 ? "" : "s"} in Trash forever? This cannot be undone.`)) return;
               await api("/api/trash", { method: "DELETE" });
               await load();
               await reload();

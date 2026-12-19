@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { columnsFor, ensureColumns, firstColumnId } from "./columns.js";
-import { db, id, inboxId, loadTasks, type Priority, type TaskRow } from "./db.js";
+import { db, id, inboxId, loadTasks, tx, type Priority, type TaskRow } from "./db.js";
 import { splitLeadingEmoji } from "./emoji.js";
 import { noteCounts } from "./notes.js";
 import {
@@ -366,25 +366,11 @@ function nextSort(): number {
   return sortRow.sort + 1;
 }
 
-/** Runs fn between BEGIN and COMMIT so a half-written occurrence cannot survive. */
-function tx<T>(fn: () => T): T {
-  const conn = db();
-  conn.exec("BEGIN");
-  try {
-    const value = fn();
-    conn.exec("COMMIT");
-    return value;
-  } catch (error) {
-    try {
-      conn.exec("ROLLBACK");
-    } catch {
-      // The original failure is the one worth reporting.
-    }
-    throw error;
-  }
+function hardDelete(taskId: string) {
+  tx(() => hardDeleteRows(taskId));
 }
 
-function hardDelete(taskId: string) {
+function hardDeleteRows(taskId: string) {
   const children = db().prepare("SELECT id FROM tasks WHERE parent_id = ?").all(taskId) as { id: string }[];
   for (const child of children) {
     db().prepare("DELETE FROM task_tags WHERE task_id = ?").run(child.id);
@@ -491,13 +477,15 @@ taskRoutes.post("/reorder", async (c) => {
   if (rows.some((row) => !row)) return c.json({ error: "Task not found" }, 404);
   const parentKeys = new Set(rows.map((row) => row!.parentId ?? ""));
   if (parentKeys.size !== 1) return c.json({ error: "Tasks must share a parent" }, 400);
-  let sort = nextSort();
-  const update = db().prepare("UPDATE tasks SET sort = ?, updated_at = ? WHERE id = ?");
-  const stamp = nowStamp();
-  for (const taskId of ids) {
-    update.run(sort, stamp, taskId);
-    sort += 1;
-  }
+  tx(() => {
+    let sort = nextSort();
+    const update = db().prepare("UPDATE tasks SET sort = ?, updated_at = ? WHERE id = ?");
+    const stamp = nowStamp();
+    for (const taskId of ids) {
+      update.run(sort, stamp, taskId);
+      sort += 1;
+    }
+  });
   return c.json({ ok: true });
 });
 
@@ -575,7 +563,8 @@ taskRoutes.post("/", async (c) => {
     if (!reminderSpecs.some((existing) => sameReminder(legacy, existing))) reminderSpecs.push(legacy);
   }
   const pinned = parentId ? null : pinRepeat(repeat, startAt || endAt, true);
-  const taskId = insertTask({
+  const taskId = tx(() => {
+    const createdId = insertTask({
     title,
     notes: String(body?.notes ?? ""),
     listId: list,
@@ -589,9 +578,11 @@ taskRoutes.post("/", async (c) => {
     repeat: pinned,
     repeatUntil: parentId || !repeat ? null : repeatUntil,
     repeatLeft: parentId || !repeat ? null : repeatLeft,
+    });
+    replaceTags(createdId, tagIds);
+    replaceReminders(createdId, reminderSpecs);
+    return createdId;
   });
-  replaceTags(taskId, tagIds);
-  replaceReminders(taskId, reminderSpecs);
   return c.json(one(taskId), 201);
 });
 
@@ -664,17 +655,19 @@ taskRoutes.patch("/:taskId", async (c) => {
       return c.json({ error: "Bad remindAt" }, 400);
     }
   }
-  db()
-    .prepare(
-      `UPDATE tasks SET title = ?, notes = ?, list_id = ?, column_id = ?, priority = ?, start_at = ?, end_at = ?, all_day = ?, sort = ?, repeat = ?, repeat_until = ?, repeat_left = ?, updated_at = ?
-       WHERE id = ?`,
-    )
-    .run(title, notes, listId, columnId, priority, startAt, endAt, allDay ? 1 : 0, sort, encodeRepeat(pinned), repeatUntil, repeatLeft, nowStamp(), taskId);
-  if (reminderSpecs) replaceReminders(taskId, reminderSpecs);
-  if (!current.parentId && listId !== current.listId) {
-    db().prepare("UPDATE tasks SET list_id = ?, column_id = NULL, updated_at = ? WHERE parent_id = ?").run(listId, nowStamp(), taskId);
-  }
-  if (Array.isArray(body.tagIds)) replaceTags(taskId, body.tagIds as string[]);
+  tx(() => {
+    db()
+      .prepare(
+        `UPDATE tasks SET title = ?, notes = ?, list_id = ?, column_id = ?, priority = ?, start_at = ?, end_at = ?, all_day = ?, sort = ?, repeat = ?, repeat_until = ?, repeat_left = ?, updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(title, notes, listId, columnId, priority, startAt, endAt, allDay ? 1 : 0, sort, encodeRepeat(pinned), repeatUntil, repeatLeft, nowStamp(), taskId);
+    if (reminderSpecs) replaceReminders(taskId, reminderSpecs);
+    if (!current.parentId && listId !== current.listId) {
+      db().prepare("UPDATE tasks SET list_id = ?, column_id = NULL, updated_at = ? WHERE parent_id = ?").run(listId, nowStamp(), taskId);
+    }
+    if (Array.isArray(body.tagIds)) replaceTags(taskId, body.tagIds as string[]);
+  });
   return c.json(one(taskId));
 });
 
@@ -755,8 +748,10 @@ taskRoutes.post("/:taskId/restore", (c) => {
   const current = loadTasks().find((item) => item.id === taskId);
   if (!current) return c.json({ error: "Task not found" }, 404);
   const stamp = nowStamp();
-  db().prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE id = ?").run(stamp, taskId);
-  db().prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE parent_id = ?").run(stamp, taskId);
+  tx(() => {
+    db().prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE id = ?").run(stamp, taskId);
+    db().prepare("UPDATE tasks SET deleted_at = NULL, updated_at = ? WHERE parent_id = ?").run(stamp, taskId);
+  });
   return c.json(one(taskId));
 });
 
@@ -852,17 +847,21 @@ listRoutes.delete("/:listId", (c) => {
   if (!row) return c.json({ error: "List not found" }, 404);
   if (row.is_inbox === 1) return c.json({ error: "Inbox cannot be deleted" }, 400);
   if (row.type === "note") {
-    db().prepare("DELETE FROM notes WHERE list_id = ?").run(listId);
-    db().prepare("DELETE FROM lists WHERE id = ?").run(listId);
+    tx(() => {
+      db().prepare("DELETE FROM notes WHERE list_id = ?").run(listId);
+      db().prepare("DELETE FROM lists WHERE id = ?").run(listId);
+    });
     return c.json({ ok: true });
   }
-  const target = inboxId();
-  ensureColumns(db(), target);
-  db()
-    .prepare("UPDATE tasks SET list_id = ?, column_id = ? WHERE list_id = ?")
-    .run(target, firstColumnId(db(), target), listId);
-  db().prepare("DELETE FROM kanban_columns WHERE list_id = ?").run(listId);
-  db().prepare("DELETE FROM lists WHERE id = ?").run(listId);
+  tx(() => {
+    const target = inboxId();
+    ensureColumns(db(), target);
+    db()
+      .prepare("UPDATE tasks SET list_id = ?, column_id = ? WHERE list_id = ?")
+      .run(target, firstColumnId(db(), target), listId);
+    db().prepare("DELETE FROM kanban_columns WHERE list_id = ?").run(listId);
+    db().prepare("DELETE FROM lists WHERE id = ?").run(listId);
+  });
   return c.json({ ok: true });
 });
 
@@ -924,8 +923,10 @@ listRoutes.delete("/:listId/columns/:columnId", (c) => {
   if (!columns.some((column) => column.id === columnId)) return c.json({ error: "Column not found" }, 404);
   if (columns.length <= 1) return c.json({ error: "A board needs at least one column" }, 400);
   const target = columns.find((column) => column.id !== columnId)!.id;
-  db().prepare("UPDATE tasks SET column_id = ? WHERE column_id = ? AND list_id = ?").run(target, columnId, listId);
-  db().prepare("DELETE FROM kanban_columns WHERE id = ?").run(columnId);
+  tx(() => {
+    db().prepare("UPDATE tasks SET column_id = ? WHERE column_id = ? AND list_id = ?").run(target, columnId, listId);
+    db().prepare("DELETE FROM kanban_columns WHERE id = ?").run(columnId);
+  });
   return c.json({ ok: true });
 });
 
@@ -951,8 +952,10 @@ tagRoutes.post("/", async (c) => {
 
 tagRoutes.delete("/:tagId", (c) => {
   const tagId = c.req.param("tagId");
-  db().prepare("DELETE FROM task_tags WHERE tag_id = ?").run(tagId);
-  db().prepare("DELETE FROM tags WHERE id = ?").run(tagId);
+  tx(() => {
+    db().prepare("DELETE FROM task_tags WHERE tag_id = ?").run(tagId);
+    db().prepare("DELETE FROM tags WHERE id = ?").run(tagId);
+  });
   return c.json({ ok: true });
 });
 
