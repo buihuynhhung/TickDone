@@ -281,6 +281,37 @@ export async function taskSelfTest(): Promise<void> {
     };
     assert.equal(afterDelete.tasks[0].columnId, defaults[0].id, "tasks move to the first remaining column");
 
+    // Restoring a parent brings back only the subtasks trashed with it, even when
+    // a subtask was trashed on its own within the same minute.
+    const trashParent = (await create({ title: "trash parent" })).json as Json;
+    const keptSub = (await create({ title: "trash kept sub", parentId: trashParent.id })).json as Json;
+    const loneSub = (await create({ title: "trash lone sub", parentId: trashParent.id })).json as Json;
+    await request("DELETE", `/api/tasks/${loneSub.id}`);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await request("DELETE", `/api/tasks/${trashParent.id}`);
+    assert.equal((await request("POST", `/api/tasks/${trashParent.id}/restore`)).status, 200, "a parent can be restored");
+    const subState = (taskId: unknown) =>
+      (db().prepare("SELECT deleted_at FROM tasks WHERE id = ?").get(String(taskId)) as { deleted_at: string | null })
+        .deleted_at;
+    assert.equal(subState(keptSub.id), null, "a subtask trashed with its parent comes back");
+    assert.notEqual(subState(loneSub.id), null, "a subtask trashed on its own stays in the trash");
+
+    // A second stop must not overwrite a closed focus session, even when both
+    // stops arrive together.
+    const session = (await request("POST", "/api/focus-sessions", { mode: "stopwatch" })).json as Json;
+    const stops = await Promise.all([
+      request("POST", `/api/focus-sessions/${session.id}/stop`, { durationSec: 600 }),
+      request("POST", `/api/focus-sessions/${session.id}/stop`, { durationSec: 5 }),
+    ]);
+    const banked = db().prepare("SELECT duration_sec FROM focus_sessions WHERE id = ?").get(String(session.id)) as {
+      duration_sec: number;
+    };
+    assert.equal(stops[0].status, 200);
+    assert.equal(stops[1].json?.durationSec, banked.duration_sec, "both stops report the banked duration");
+    assert.equal(banked.duration_sec, 600, "the first stop's duration is kept");
+    const later = await request("POST", `/api/focus-sessions/${session.id}/stop`, { durationSec: 1 });
+    assert.equal(later.json?.durationSec, 600, "a later stop changes nothing");
+
     // The listing endpoints still answer after all of the above.
     for (const view of ["today", "all", "completed", "trash"]) {
       const res = await request("GET", `/api/tasks?view=${view}`);

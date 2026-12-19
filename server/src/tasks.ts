@@ -13,6 +13,7 @@ import {
   isOverdue,
   isStamp,
   nowStamp,
+  trashStamp,
   overlapsDay,
   parseStamp,
   primaryBucket,
@@ -771,10 +772,12 @@ taskRoutes.delete("/:taskId", (c) => {
   }
   const stamp = nowStamp();
   // Keep the stamp of a subtask that was already in the trash, so restoring the
-  // parent can tell it apart from the subtasks trashed together with it.
+  // parent can tell it apart from the subtasks trashed together with it. The
+  // trash stamp carries seconds and milliseconds: a minute stamp would match a
+  // subtask trashed on its own in the same minute as its parent.
   db()
     .prepare("UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ? OR (parent_id = ? AND deleted_at IS NULL)")
-    .run(stamp, stamp, taskId, taskId);
+    .run(trashStamp(), stamp, taskId, taskId);
   return c.json(one(taskId));
 });
 

@@ -185,7 +185,17 @@ focusRoutes.post("/:sessionId/stop", async (c) => {
   if (row.ended_at) return c.json({ ok: true, durationSec: row.duration_sec });
   const body = await c.req.json().catch(() => ({}));
   const duration = clampInt(body?.durationSec, 0, 0, MAX_SEC);
-  db().prepare("UPDATE focus_sessions SET ended_at = ?, duration_sec = ? WHERE id = ?").run(nowStamp(), duration, sessionId);
+  // Two stops can both pass the check above while their bodies are read; only
+  // the first one to reach the database closes the session.
+  const closed = db()
+    .prepare("UPDATE focus_sessions SET ended_at = ?, duration_sec = ? WHERE id = ? AND ended_at IS NULL")
+    .run(nowStamp(), duration, sessionId);
+  if (Number(closed.changes) === 0) {
+    const banked = db().prepare("SELECT duration_sec FROM focus_sessions WHERE id = ?").get(sessionId) as
+      | { duration_sec: number }
+      | undefined;
+    return c.json({ ok: true, durationSec: banked?.duration_sec ?? duration });
+  }
   return c.json({ ok: true, durationSec: duration });
 });
 

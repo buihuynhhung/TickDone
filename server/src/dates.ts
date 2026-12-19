@@ -31,6 +31,16 @@ export function nowStamp(d = new Date()): string {
   return `${formatDay(d)}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/**
+ * Local time down to the millisecond, for trash stamps that must tell apart
+ * deletions made within the same minute. Sorts after a plain nowStamp() of the
+ * same minute, so older rows and newer rows still order correctly.
+ */
+export function trashStamp(d = new Date()): string {
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${nowStamp(d)}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+}
+
 export function parseStamp(s: string): Date {
   const [date, time] = s.split("T");
   const [y, m, d] = date.split("-").map(Number);
