@@ -9,7 +9,9 @@ one app, one SQLite file, no account and no cloud.
 
 English · [Tiếng Việt](README.vi.md)
 
-![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?logo=node.js&logoColor=white)
+[![CI](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml/badge.svg)](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.13-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
@@ -17,6 +19,39 @@ English · [Tiếng Việt](README.vi.md)
 ![MCP](https://img.shields.io/badge/MCP-ready-8A2BE2)
 
 </div>
+
+<p align="center">
+  <img src="docs/screenshots/today.png" alt="Today board with tasks and habits" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/calendar.png" alt="Calendar"></td>
+    <td><img src="docs/screenshots/timeline.png" alt="Timeline"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Calendar</sub></td>
+    <td align="center"><sub>Timeline</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/habits.png" alt="Habits"></td>
+    <td><img src="docs/screenshots/focus.png" alt="Focus timer"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Habits</sub></td>
+    <td align="center"><sub>Focus timer</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/countdown.png" alt="Countdowns"></td>
+    <td><img src="docs/screenshots/statistics.png" alt="Statistics"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Countdowns</sub></td>
+    <td align="center"><sub>Statistics</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots use sample data.</sub></p>
 
 ---
 
@@ -47,7 +82,7 @@ English · [Tiếng Việt](README.vi.md)
 
 ## Quick start
 
-**Requirements:** Node.js **22.5 or newer** (TickDone uses the built-in `node:sqlite`). Works on Windows, macOS and Linux.
+**Requirements:** Node.js **22.13 or newer** (TickDone uses the built-in `node:sqlite`). Works on Windows, macOS and Linux.
 
 ```bash
 git clone https://github.com/buihuynhhung/TickDone.git
@@ -243,6 +278,14 @@ npm run typecheck -w server   # server
 ```
 
 `npm run check` sets `TICKDONE_DB` to a temporary file, so it never touches your real data.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read the [contributing guide](CONTRIBUTING.md) to get set up, and see the [changelog](CHANGELOG.md) for what has changed.
+
+## License
+
+TickDone is released under the [MIT License](LICENSE).
 
 ---
 

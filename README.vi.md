@@ -9,7 +9,9 @@ một ứng dụng, một file SQLite, không cần tài khoản, không cần �
 
 [English](README.md) · Tiếng Việt
 
-![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?logo=node.js&logoColor=white)
+[![CI](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml/badge.svg)](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.13-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
@@ -17,6 +19,39 @@ một ứng dụng, một file SQLite, không cần tài khoản, không cần �
 ![MCP](https://img.shields.io/badge/MCP-ready-8A2BE2)
 
 </div>
+
+<p align="center">
+  <img src="docs/screenshots/today.png" alt="Bảng Today với công việc và thói quen" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/calendar.png" alt="Lịch"></td>
+    <td><img src="docs/screenshots/timeline.png" alt="Timeline"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Lịch</sub></td>
+    <td align="center"><sub>Timeline</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/habits.png" alt="Thói quen"></td>
+    <td><img src="docs/screenshots/focus.png" alt="Hẹn giờ tập trung"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Thói quen</sub></td>
+    <td align="center"><sub>Hẹn giờ tập trung</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/countdown.png" alt="Đếm ngược"></td>
+    <td><img src="docs/screenshots/statistics.png" alt="Thống kê"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Đếm ngược</sub></td>
+    <td align="center"><sub>Thống kê</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Ảnh chụp dùng dữ liệu mẫu.</sub></p>
 
 ---
 
@@ -47,7 +82,7 @@ một ứng dụng, một file SQLite, không cần tài khoản, không cần �
 
 ## Bắt đầu nhanh
 
-**Yêu cầu:** Node.js **22.5 trở lên** (TickDone dùng `node:sqlite` có sẵn trong Node). Chạy được trên Windows, macOS và Linux.
+**Yêu cầu:** Node.js **22.13 trở lên** (TickDone dùng `node:sqlite` có sẵn trong Node). Chạy được trên Windows, macOS và Linux.
 
 ```bash
 git clone https://github.com/buihuynhhung/TickDone.git
@@ -243,6 +278,14 @@ npm run typecheck -w server   # phần server
 ```
 
 `npm run check` đặt `TICKDONE_DB` thành một file tạm, nên không bao giờ đụng tới dữ liệu thật của bạn.
+
+## Đóng góp
+
+Mọi báo lỗi, ý tưởng và pull request đều được hoan nghênh. Xem [hướng dẫn đóng góp](CONTRIBUTING.md) (tiếng Anh) để bắt đầu, và [changelog](CHANGELOG.md) để biết những thay đổi.
+
+## Giấy phép
+
+TickDone được phát hành theo [giấy phép MIT](LICENSE).
 
 ---
 

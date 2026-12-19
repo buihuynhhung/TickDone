@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in TickDone does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Calendar
+        2. Drag a task to tomorrow
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TickDone version or commit
+  - type: input
+    id: env
+    attributes:
+      label: OS, Node.js version and browser
+      placeholder: Windows 11, Node 22.12, Chrome 131
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console or server output
+      render: text
