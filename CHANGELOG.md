@@ -5,13 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Added
-
-- MIT license, contributing guide, issue and pull request templates.
-- GitHub Actions CI running the typecheck and self-tests.
-- Screenshots and a Vietnamese README (`README.vi.md`).
-
-## [0.1.0] - 2026-12-19
+## [0.1.0] - 2026-12-20
 
 First public version.
 
@@ -27,3 +21,9 @@ First public version.
 - **Profile:** avatar, accent colour, reduce motion and JSON export.
 - **MCP server** exposing tasks, lists and notes to AI assistants.
 - Local API hardened to local hosts and origins; multi-step writes are atomic.
+- MIT license, contributing guide, issue and pull request templates.
+- GitHub Actions CI running the typecheck and self-tests.
+- Screenshots and a Vietnamese README (`README.vi.md`).
+
+[Unreleased]: https://github.com/buihuynhhung/TickDone/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/buihuynhhung/TickDone/releases/tag/v0.1.0
