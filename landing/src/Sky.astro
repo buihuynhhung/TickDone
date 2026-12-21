@@ -1,0 +1,33 @@
+---
+const lines = Array.from({length: 48}, (_, i) => i / 47);
+const noise = (i: number) => Math.abs(Math.sin(i * 239.7 + 20) * 827.37) % 1;
+---
+<svg class="sky" viewBox="0 0 1600 800" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="wave">
+      <stop stop-color="#3b7eff" />
+      <stop offset=".14" stop-color="#608bff" />
+      <stop offset=".25" stop-color="#608bff" stop-opacity=".18" />
+      <stop offset=".75" stop-color="#9980ff" stop-opacity=".18" />
+      <stop offset=".88" stop-color="#9980ff" />
+      <stop offset="1" stop-color="#8467ff" />
+    </linearGradient>
+    <filter id="bloom" x="-20%" y="-80%" width="140%" height="260%">
+      <feGaussianBlur stdDeviation="19" />
+    </filter>
+    <path id="crest" d="M-10 309 C215 320 230 590 735 565 S1360 308 1610 289" />
+  </defs>
+  <g fill="none" stroke="url(#wave)">
+    <use href="#crest" filter="url(#bloom)" stroke-width="40" opacity=".36" />
+    {lines.map(t => (
+      <path opacity={.65 - t * .58} stroke-width=".95"
+        d={`M-10 ${309+280*t} C${215+48*t} ${320-68*t} ${230+235*t} ${590+162*t} 735 ${565+66*t} S${1360-85*t} ${308-130*t} 1610 ${289+339*t}`} />
+    ))}
+  </g>
+  <g fill="currentColor">
+    {Array.from({length: 145}, (_, i) => (
+      <circle cx={noise(i)*1600} cy={noise(i+151)*700}
+        r={.45+noise(i+433)*.95} opacity={.14+noise(i+310)*.65} />
+    ))}
+  </g>
+</svg>

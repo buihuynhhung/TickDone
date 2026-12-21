@@ -1,0 +1,172 @@
+---
+import { getImage } from 'astro:assets';
+import {
+  ArrowRight, ArrowUpRight, CalendarDays, ChartColumn, ChartNoAxesGantt,
+  Check, ChevronDown, CircleCheckBig, Copy, Globe, Hourglass, ListChecks,
+  LockKeyhole, Maximize, Menu, Moon, Plus, Repeat2, Sparkles, Sun, Timer, X,
+} from '@lucide/astro';
+import { copy } from '../content';
+import Github from '../Github.astro';
+import Sky from '../Sky.astro';
+import '../style.css';
+
+export function getStaticPaths() {
+  return [{ params: { lang: undefined } }, { params: { lang: 'vi' } }];
+}
+const vi = Astro.params.lang === 'vi';
+const lang = vi ? 'vi' : 'en';
+const t = copy[lang];
+const repo = 'https://github.com/buihuynhhung/TickDone';
+const mcpLink = vi ? repo + '/blob/main/README.vi.md#tích-hợp-trợ-lý-ai-mcp' : repo + '#ai-assistant-integration-mcp';
+const nav = ['features', 'privacy', 'ai', 'install', 'faq'];
+const icons = [CircleCheckBig, CalendarDays, ChartNoAxesGantt, Repeat2, Timer, Hourglass, ChartColumn];
+const tools = [ListChecks, Timer, ChartColumn];
+const sources = import.meta.glob<{default: ImageMetadata}>('../../../docs/screenshots/*.png', {eager: true});
+const slides = await Promise.all(['today','calendar','timeline','habits','focus','countdown','statistics'].map(async (name, i) => {
+  const src = sources[`../../../docs/screenshots/${name}.png`].default;
+  const img = await getImage({src, width: 2304, format: 'webp', quality: 92});
+  return { name, src: img.src, label: t.views[i][0], caption: t.views[i][1], Icon: icons[i] };
+}));
+const commands = `git clone ${repo}.git
+cd TickDone
+npm install
+npm run dev`;
+const site = Astro.site!;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description}/>
+    <link rel="icon" href="/tickdone.svg" type="image/svg+xml"/>
+    <meta property="og:title" content={t.title}/>
+    <meta property="og:description" content={t.description}/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:image" content={new URL(slides[0].src, site)}/>
+    <meta property="og:url" content={new URL(Astro.url.pathname, site)}/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <link rel="canonical" href={new URL(Astro.url.pathname, site)}/>
+    <link rel="alternate" hreflang="vi" href={new URL('/vi/', site)}/>
+    <link rel="alternate" hreflang="en" href={site}/>
+    <script is:inline>
+      try { if (localStorage.getItem('tickdone-theme') === 'light') document.documentElement.dataset.light = ''; } catch {}
+    </script>
+  </head>
+  <body>
+    <header id="top">
+      <div class="wrap flex items-center justify-between relative">
+        <a href="#top" class="brand flex items-center gap-2.5"><img src="/tickdone.svg" width="34" height="34" alt=""/>TickDone</a>
+        <nav id="links" aria-label={t.menu}>
+          {nav.map((key, i) => <a href={'#'+key}>{t.nav[i]}</a>)}
+        </nav>
+        <div class="actions flex items-center">
+          <details class="language relative">
+            <summary class="flex items-center gap-1.5" aria-label={t.language}>
+              <Globe size={17}/>{lang.toUpperCase()}<ChevronDown size={14}/>
+            </summary>
+            <div class="languages absolute">
+              <a lang="en" href="/" aria-current={!vi?'page':undefined}>English{!vi && <Check size={16}/>}</a>
+              <a lang="vi" href="/vi/" aria-current={vi?'page':undefined}>Tiếng Việt{vi && <Check size={16}/>}</a>
+            </div>
+          </details>
+          <button id="theme" aria-label={t.theme} title={t.theme}><Sun size={19}/><Moon size={19}/></button>
+          <a class="repo" href={repo} aria-label="GitHub"><Github /></a>
+          <button id="menu" aria-label={t.menu} aria-controls="links" aria-expanded="false"><Menu size={21}/><X size={21}/></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="hero text-center relative">
+        <Sky/>
+        <div class="intro relative">
+          <a class="badge inline-flex items-center" href={repo+'/blob/main/LICENSE'}><span></span>{t.badge}</a>
+          <h1>{t.headline[0]} <span>{t.headline[1]}</span></h1>
+          <p>{t.description}</p>
+          <div class="buttons flex items-center justify-center gap-3">
+            <a href="#install" class="btn primary">{t.start} <ArrowRight size={18}/></a>
+            <a href={repo} class="btn"><Github/>{t.github}</a>
+          </div>
+        </div>
+        <div class="showcase relative" aria-label={t.gallery} role="region">
+          <div class="tabs flex items-center" role="group" aria-label={t.gallery}>
+            {slides.map(({Icon,label,name}, i) => (
+              <button class="tab" aria-controls={name} aria-pressed={i===0}><Icon size={17}/>{label}</button>
+            ))}
+          </div>
+          <div class="frame">
+            <div class="bar flex items-center justify-between">
+              <div class="lights flex gap-1.5" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span>TickDone</span>
+              <button id="expand" aria-label={t.expand} title={t.expand}><Maximize size={16}/></button>
+            </div>
+            <div aria-live="polite">
+              {slides.map(({name,src,label,caption}, i) => (
+                <figure id={name} hidden={i!==0}>
+                  <button class="zoom block w-full" aria-label={t.expand+' · '+label}>
+                    <img src={src} alt={'TickDone · '+label} width="2304" height="1440" loading={i===0?'eager':'lazy'} fetchpriority={i===0?'high':'auto'}/>
+                  </button>
+                  <figcaption>{caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+      <dialog aria-label={t.gallery}>
+        <button id="close" aria-label={t.close}><X size={22}/></button>
+        <div class="overflow-auto"><img alt=""/></div>
+      </dialog>
+      <div class="wrap lower">
+        <section id="features">
+          <h2>{t.features}</h2>
+          <div class="grid md:grid-cols-3 gap-9">
+            {tools.map((Icon,i) => <article>
+              <Icon/><h3>{t.tools[i][0]}</h3><p>{t.tools[i][1]}</p>
+            </article>)}
+          </div>
+        </section>
+        <div class="grid md:grid-cols-2 halves">
+          <section id="privacy">
+            <LockKeyhole/><h2>{t.privacy}</h2><p>{t.storage}</p>
+          </section>
+          <section id="ai">
+            <Sparkles/><h2>{t.ai}</h2><p>{t.mcp}</p>
+            <a class="text-link" href={mcpLink}>{t.setup} <ArrowUpRight size={16}/></a>
+          </section>
+        </div>
+        <section id="install" class="grid md:grid-cols-2 items-center gap-8">
+          <div><h2>{t.install}</h2><p>{t.prerequisites}</p>
+            <p>{t.after} <code>http://127.0.0.1:5173</code>.</p>
+          </div>
+          <div class="terminal min-w-0">
+            <div class="flex items-center justify-between">
+              <span>Terminal</span>
+              <button id="copy" class="flex items-center gap-2" data-copied={t.copied} data-failed={t.failed}>
+                <Copy size={15}/><span aria-live="polite">{t.copy}</span>
+              </button>
+            </div>
+            <pre tabindex="0"><code>{commands}</code></pre>
+          </div>
+        </section>
+        <section id="faq">
+          <h2>{t.faq}</h2>
+          {t.questions.map(([question, answer]) => (
+            <details>
+              <summary class="flex items-center justify-between gap-6">{question}<Plus size={19}/></summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </section>
+      </div>
+    </main>
+    <footer><div class="wrap flex items-center flex-wrap gap-x-6 gap-y-4">
+      <a class="brand flex items-center gap-2 mr-auto" href="#top"><img src="/tickdone.svg" width="27" height="27" alt=""/>TickDone</a>
+      <a href={repo}>GitHub</a>
+      <a href={repo+'/blob/main/CHANGELOG.md'}>{t.changes}</a>
+      <a href={repo+'/blob/main/LICENSE'}>{t.license}</a>
+    </div></footer>
+    <script src="../interactions.ts"></script>
+  </body>
+</html>
