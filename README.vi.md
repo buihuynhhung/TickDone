@@ -7,7 +7,7 @@
 Công việc, lịch, kanban, timeline, ma trận Eisenhower, thói quen, hẹn giờ tập trung, đếm ngược và ghi chú:
 một ứng dụng, một file SQLite, không cần tài khoản, không cần đám mây.
 
-[English](README.md) · Tiếng Việt
+[Trang giới thiệu](https://tickdone.vercel.app/vi/) · [English](README.md) · Tiếng Việt
 
 [![CI](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml/badge.svg)](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

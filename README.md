@@ -7,7 +7,7 @@
 Tasks, calendar, kanban, timeline, Eisenhower matrix, habits, focus timer, countdowns and notes:
 one app, one SQLite file, no account and no cloud.
 
-English · [Tiếng Việt](README.vi.md)
+[Website](https://tickdone.vercel.app/) · English · [Tiếng Việt](README.vi.md)
 
 [![CI](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml/badge.svg)](https://github.com/buihuynhhung/TickDone/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

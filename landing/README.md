@@ -12,4 +12,4 @@ npm run dev
 
 Run `npm run build` to produce `landing/dist/` and `npm run preview` to check the build. Set `SITE_URL` at build time if the public origin changes.
 
-The production site at [tickdone.vercel.app](https://tickdone.vercel.app/) uses a static upload of the contents of `landing/dist/` to the Vercel project `tickdone`. Rebuild and publish those files after changing the site. The deployment does not require a database or the TickDone API.
+Vercel builds [tickdone.vercel.app](https://tickdone.vercel.app/) automatically on each push to `main` in `buihuynhhung/TickDone`. The `tickdone` project runs `npm ci` and `npm run build` in `landing/` with Node.js 24 and publishes only `dist/`. Keep access to files outside the root directory enabled so Astro can import the screenshots from `docs/screenshots/`. The site needs no database or TickDone API.
